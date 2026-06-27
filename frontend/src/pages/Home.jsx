@@ -4,47 +4,61 @@ import Loader from "../components/Loader";
 import Message from "../components/Message";
 import Header from "../components/Header";
 import Product from "./Products/Product";
+import SEO from "../components/SEO";
+import { getOrganizationSchema, getWebsiteSchema, getItemListSchema } from "../utils/structuredData";
 
 const Home = () => {
   const { keyword } = useParams();
-  const { data, isLoading, isError } = useGetProductsQuery({ keyword });
+  const { data, isLoading, isError, error } = useGetProductsQuery({ keyword });
+
+  // Build structured data — only when data is loaded
+  const structuredData = !keyword && data?.products
+    ? [getOrganizationSchema(), getWebsiteSchema(), getItemListSchema(data.products)]
+    : keyword && data?.products
+    ? getItemListSchema(data.products)
+    : null;
 
   return (
-    <>
-      {!keyword ? <Header /> : null}
+    <div className="page-container fade-in">
+      <SEO
+        title={keyword ? `Search: ${keyword}` : "Home — Featured Products"}
+        description="Discover top-rated electronics, clothing, footwear, accessories and more at ShopX."
+        keywords="online shop, electronics, clothing, footwear, accessories, deals"
+        url={keyword ? `https://shopx.com/search/${keyword}` : "https://shopx.com"}
+        structuredData={structuredData}
+      />
+      {!keyword && <Header />}
+
       {isLoading ? (
-        <Loader />
+        <div className="flex justify-center py-20"><Loader size="lg" /></div>
       ) : isError ? (
         <Message variant="danger">
-          {isError?.data.message || isError.error}
+          {error?.data?.message || error?.error || "An error occurred"}
         </Message>
       ) : (
         <>
-          <div className="flex justify-between items-center">
-            <h1 className="ml-[20rem] mt-[10rem] text-[3rem]">
-              Special Products
-            </h1>
-
-            <Link
-              to="/shop"
-              className="bg-pink-600 font-bold rounded-full py-2 px-10 mr-[18rem] mt-[10rem]"
-            >
-              Shop
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+            <div>
+              <h1 className="font-bold text-white" style={{ fontSize: "var(--text-3xl)" }}>
+                {keyword ? `Results for "${keyword}"` : "Featured Products"}
+              </h1>
+              <p className="text-gray-500 mt-1" style={{ fontSize: "var(--text-sm)" }}>
+                {data?.products?.length} products available
+              </p>
+            </div>
+            <Link to="/shop" className="btn-primary self-start sm:self-auto">
+              Browse All →
             </Link>
           </div>
 
-          <div>
-            <div className="flex justify-center flex-wrap mt-[2rem]">
-              {data.products.map((product) => (
-                <div key={product._id}>
-                  <Product product={product} />
-                </div>
-              ))}
-            </div>
+          <div className="product-grid">
+            {data?.products?.map((product) => (
+              <Product key={product._id} product={product} />
+            ))}
           </div>
         </>
       )}
-    </>
+    </div>
   );
 };
 

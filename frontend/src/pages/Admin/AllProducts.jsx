@@ -2,90 +2,50 @@ import { Link } from "react-router-dom";
 import moment from "moment";
 import { useAllProductsQuery } from "../../redux/api/productApiSlice";
 import AdminMenu from "./AdminMenu";
+import Loader from "../../components/Loader";
+import { FiEdit } from "react-icons/fi";
 
 const AllProducts = () => {
   const { data: products, isLoading, isError } = useAllProductsQuery();
 
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
-
-  if (isError) {
-    return <div>Error loading products</div>;
-  }
+  if (isLoading) return <div className="page-container flex justify-center py-20"><Loader size="lg" /></div>;
+  if (isError) return <div className="page-container text-red-400">Error loading products.</div>;
 
   return (
-    <>
-      <div className="container mx-[9rem]">
-        <div className="flex flex-col  md:flex-row">
-          <div className="p-3">
-            <div className="ml-[2rem] text-xl font-bold h-12">
-              All Products ({products.length})
-            </div>
-            <div className="flex flex-wrap justify-around items-center">
-              {products.map((product) => (
+    <div className="page-container fade-in">
+      <AdminMenu />
+      <h1 className="text-xl sm:text-2xl font-bold text-white mb-6">
+        All Products <span className="text-gray-500 font-normal text-base ml-1">({products.length})</span>
+      </h1>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        {products.map((product) => (
+          <div key={product._id} className="card flex gap-3 p-3 sm:p-4">
+            <img
+              src={product.image}
+              alt={product.name}
+              className="w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-xl flex-shrink-0"
+            />
+            <div className="flex-1 min-w-0 flex flex-col justify-between">
+              <div>
+                <h5 className="text-sm font-semibold text-white truncate">{product.name}</h5>
+                <p className="text-xs text-gray-500 mt-0.5">{moment(product.createdAt).format("MMM D, YYYY")}</p>
+                <p className="text-xs text-gray-500 mt-1 line-clamp-2">{product.description?.substring(0, 80)}...</p>
+              </div>
+              <div className="flex items-center justify-between mt-2">
+                <span className="font-bold text-pink-400 text-sm">${product.price}</span>
                 <Link
-                  key={product._id}
                   to={`/admin/product/update/${product._id}`}
-                  className="block mb-4 overflow-hidden"
+                  className="flex items-center gap-1.5 text-xs font-medium text-pink-400 hover:text-pink-300 transition-colors bg-pink-500/10 hover:bg-pink-500/20 px-3 py-1.5 rounded-lg"
                 >
-                  <div className="flex">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-[10rem] object-cover"
-                    />
-                    <div className="p-4 flex flex-col justify-around">
-                      <div className="flex justify-between">
-                        <h5 className="text-xl font-semibold mb-2">
-                          {product?.name}
-                        </h5>
-
-                        <p className="text-gray-400 text-xs">
-                          {moment(product.createdAt).format("MMMM Do YYYY")}
-                        </p>
-                      </div>
-
-                      <p className="text-gray-400 xl:w-[30rem] lg:w-[30rem] md:w-[20rem] sm:w-[10rem] text-sm mb-4">
-                        {product?.description?.substring(0, 160)}...
-                      </p>
-
-                      <div className="flex justify-between">
-                        <Link
-                          to={`/admin/product/update/${product._id}`}
-                          className="inline-flex items-center px-3 py-2 text-sm font-medium text-center text-white bg-pink-700 rounded-lg hover:bg-pink-800 focus:ring-4 focus:outline-none focus:ring-pink-300 dark:bg-pink-600 dark:hover:bg-pink-700 dark:focus:ring-pink-800"
-                        >
-                          Update Product
-                          <svg
-                            className="w-3.5 h-3.5 ml-2"
-                            aria-hidden="true"
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 14 10"
-                          >
-                            <path
-                              stroke="currentColor"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M1 5h12m0 0L9 1m4 4L9 9"
-                            />
-                          </svg>
-                        </Link>
-                        <p>$ {product?.price}</p>
-                      </div>
-                    </div>
-                  </div>
+                  <FiEdit size={12} /> Edit
                 </Link>
-              ))}
+              </div>
             </div>
           </div>
-          <div className="md:w-1/4 p-3 mt-2">
-            <AdminMenu />
-          </div>
-        </div>
+        ))}
       </div>
-    </>
+    </div>
   );
 };
 

@@ -1,2 +1,34 @@
-/node_modules
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Environment variables — NEVER commit these
 .env
+.env.local
+.env.production
+
+# Uploaded files — too large for git
+uploads/
+images/
+
+# Build output
+frontend/dist/
+frontend/dist-ssr/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.sw?
+
+# Misc
+*.local

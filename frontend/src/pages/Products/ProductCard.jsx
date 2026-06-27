@@ -4,81 +4,97 @@ import { useDispatch } from "react-redux";
 import { addToCart } from "../../redux/features/cart/cartSlice";
 import { toast } from "react-toastify";
 import HeartIcon from "./HeartIcon";
+import Ratings from "./Ratings";
 
 const ProductCard = ({ p }) => {
   const dispatch = useDispatch();
 
-  const addToCartHandler = (product, qty) => {
-    dispatch(addToCart({ ...product, qty }));
-    toast.success("Item added successfully", {
-      position: toast.POSITION.TOP_RIGHT,
-      autoClose: 2000,
-    });
+  const addToCartHandler = () => {
+    dispatch(addToCart({ ...p, qty: 1 }));
+    toast.success("Added to cart!", { autoClose: 1500 });
   };
 
   return (
-    <div className="max-w-sm relative bg-[#1A1A1A] rounded-lg shaodw dark:bg-gray-800 dark:border-gray-700">
-      <section className="relative">
+    <div className="card group fade-in flex flex-col overflow-hidden">
+      {/* Image */}
+      <section className="relative overflow-hidden" style={{ aspectRatio: "4/3" }}>
         <Link to={`/product/${p._id}`}>
-          <span className="absolute bottom-3 right-3 bg-pink-100 text-pink-800 text-sm font-medium mr-2 px-2.5 py-0.5 rounded-full dark:bg-pink-900 dark:text-pink-300">
-            {p?.brand}
-          </span>
           <img
-            className="cursor-pointer w-full"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             src={p.image}
             alt={p.name}
-            style={{ height: "170px", objectFit: "cover" }}
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         </Link>
-        <HeartIcon product={p} />
+        <div className="absolute top-2 right-2">
+          <HeartIcon product={p} />
+        </div>
+        {p?.brand && (
+          <span className="badge badge-pink absolute bottom-2 left-2 text-[10px]">
+            {p.brand}
+          </span>
+        )}
       </section>
 
-      <div className="p-5">
-        <div className="flex justify-between">
-          <h5 className="mb-2 text-xl text-whiet dark:text-white">{p?.name}</h5>
+      {/* Content */}
+      <div className="flex flex-col flex-1 p-2 min-w-0 overflow-hidden">
+        {/* Product name — 14px mobile → 16px desktop */}
+        <Link to={`/product/${p._id}`}>
+          <h5 className="
+            font-semibold text-white line-clamp-2 hover:text-pink-400
+            transition-colors leading-snug mb-1
+            text-[14px]
+            md:text-[14.4px]
+            lg:text-[15px]
+            xl:text-[16px]
+          ">
+            {p?.name}
+          </h5>
+        </Link>
 
-          <p className="text-black font-semibold text-pink-500">
-            {p?.price?.toLocaleString("en-US", {
-              style: "currency",
-              currency: "USD",
-            })}
-          </p>
+        {/* Rating + Price row */}
+        <div className="flex items-center justify-between gap-1 mb-1 min-w-0">
+          <div className="flex-shrink-0">
+            <Ratings value={p?.rating || 0} />
+          </div>
+          <span className="
+            font-bold text-pink-400 flex-shrink-0
+            text-[13px]
+            md:text-[14px]
+            lg:text-[14px]
+            xl:text-[15px]
+          ">
+            ${p?.price}
+          </span>
         </div>
 
-        <p className="mb-3 font-normal text-[#CFCFCF]">
-          {p?.description?.substring(0, 60)} ...
+        {/* Description — hidden on mobile, shown on tablet+ */}
+        <p className="
+          text-gray-500 line-clamp-2 mt-1
+          hidden
+          md:block md:text-[12px]
+          lg:text-[13px]
+          xl:text-[13.6px]
+        ">
+          {p?.description?.substring(0, 80)}…
         </p>
 
-        <section className="flex justify-between items-center">
+        {/* Footer */}
+        <div className="flex items-center justify-between mt-auto pt-2">
           <Link
             to={`/product/${p._id}`}
-            className="inline-flex items-center px-3 py-2 text-sm font-medium text-center text-white bg-pink-700 rounded-lg hover:bg-pink-800 focus:ring-4 focus:outline-none focus:ring-pink-300 dark:bg-pink-600 dark:hover:bg-pink-700 dark:focus:ring-pink-800"
+            className="font-semibold text-pink-400 hover:text-pink-300 transition-colors text-[11px] md:text-[12px] flex items-center gap-1"
           >
-            Read More
-            <svg
-              className="w-3.5 h-3.5 ml-2"
-              aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 14 10"
-            >
-              <path
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M1 5h12m0 0L9 1m4 4L9 9"
-              />
-            </svg>
+            Details →
           </Link>
-
           <button
-            className="p-2 rounded-full"
-            onClick={() => addToCartHandler(p, 1)}
+            onClick={addToCartHandler}
+            title="Add to cart"
+            className="flex items-center justify-center rounded-full bg-pink-500/10 hover:bg-pink-500 text-pink-400 hover:text-white transition-all duration-200 active:scale-90 w-8 h-8"
           >
-            <AiOutlineShoppingCart size={25} />
+            <AiOutlineShoppingCart size={15} />
           </button>
-        </section>
+        </div>
       </div>
     </div>
   );

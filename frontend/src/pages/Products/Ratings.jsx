@@ -1,30 +1,22 @@
 import { FaRegStar, FaStar, FaStarHalfAlt } from "react-icons/fa";
 
-const Ratings = ({ value, text, color }) => {
+const Ratings = ({ value, text }) => {
   const fullStars = Math.floor(value);
-  const halfStars = value - fullStars > 0.5 ? 1 : 0;
-  const emptyStar = 5 - fullStars - halfStars;
+  const halfStar = value - fullStars >= 0.5 ? 1 : 0;
+  const emptyStars = 5 - fullStars - halfStar;
 
   return (
-    <div className="flex items-center">
-      {[...Array(fullStars)].map((_, index) => (
-        <FaStar key={index} className={`text-${color} ml-1`} />
+    <div className="flex items-center gap-1">
+      {[...Array(fullStars)].map((_, i) => (
+        <FaStar key={`full-${i}`} className="text-yellow-400" size={14} />
       ))}
-
-      {halfStars === 1 && <FaStarHalfAlt className={`text-${color} ml-1`} />}
-      {[...Array(emptyStar)].map((_, index) => (
-        <FaRegStar key={index} className={`text-${color} ml-1`} />
+      {halfStar === 1 && <FaStarHalfAlt className="text-yellow-400" size={14} />}
+      {[...Array(emptyStars)].map((_, i) => (
+        <FaRegStar key={`empty-${i}`} className="text-yellow-400/40" size={14} />
       ))}
-
-      <span className={`rating-text ml-{2rem} text-${color}`}>
-        {text && text}
-      </span>
+      {text && <span className="ml-2 text-xs text-gray-500">{text}</span>}
     </div>
   );
-};
-
-Ratings.defaultProps = {
-  color: "yellow-500",
 };
 
 export default Ratings;

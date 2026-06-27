@@ -5,7 +5,6 @@ const addProduct = asyncHandler(async (req, res) => {
   try {
     const { name, description, price, category, quantity, brand } = req.fields;
 
-    // Validation
     switch (true) {
       case !name:
         return res.json({ error: "Name is required" });
@@ -34,7 +33,6 @@ const updateProductDetails = asyncHandler(async (req, res) => {
   try {
     const { name, description, price, category, quantity, brand } = req.fields;
 
-    // Validation
     switch (true) {
       case !name:
         return res.json({ error: "Name is required" });
@@ -122,8 +120,7 @@ const fetchAllProducts = asyncHandler(async (req, res) => {
   try {
     const products = await Product.find({})
       .populate("category")
-      .limit(12)
-      .sort({ createAt: -1 });
+      .sort({ createdAt: -1 });
 
     res.json(products);
   } catch (error) {
@@ -199,10 +196,15 @@ const filterProducts = asyncHandler(async (req, res) => {
     const { checked, radio } = req.body;
 
     let args = {};
-    if (checked.length > 0) args.category = checked;
-    if (radio.length) args.price = { $gte: radio[0], $lte: radio[1] };
+    if (checked && checked.length > 0) args.category = { $in: checked };
+    if (radio && radio.length === 2) {
+      args.price = { $gte: radio[0], $lte: radio[1] };
+    }
 
-    const products = await Product.find(args);
+    const products = await Product.find(args)
+      .populate("category")
+      .sort({ category: 1, name: 1 });
+
     res.json(products);
   } catch (error) {
     console.error(error);

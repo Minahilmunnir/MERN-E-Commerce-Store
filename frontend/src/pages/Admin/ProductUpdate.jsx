@@ -9,261 +9,208 @@ import {
 } from "../../redux/api/productApiSlice";
 import { useFetchCategoriesQuery } from "../../redux/api/categoryApiSlice";
 import { toast } from "react-toastify";
+import { FiUploadCloud, FiTrash2 } from "react-icons/fi";
+import Loader from "../../components/Loader";
 
 const AdminProductUpdate = () => {
-  const params = useParams();
-
-  const { data: productData } = useGetProductByIdQuery(params._id);
-
-  console.log(productData);
-
-  const [image, setImage] = useState(productData?.image || "");
-  const [name, setName] = useState(productData?.name || "");
-  const [description, setDescription] = useState(
-    productData?.description || ""
-  );
-  const [price, setPrice] = useState(productData?.price || "");
-  const [category, setCategory] = useState(productData?.category || "");
-  const [quantity, setQuantity] = useState(productData?.quantity || "");
-  const [brand, setBrand] = useState(productData?.brand || "");
-  const [stock, setStock] = useState(productData?.countInStock);
-
-  // hook
+  const { _id } = useParams();
+  const { data: productData } = useGetProductByIdQuery(_id);
   const navigate = useNavigate();
-
-  // Fetch categories using RTK Query
   const { data: categories = [] } = useFetchCategoriesQuery();
 
-  const [uploadProductImage] = useUploadProductImageMutation();
+  const [imagePath, setImagePath]       = useState("");
+  const [imagePreview, setImagePreview] = useState("");
+  const [name, setName]                 = useState("");
+  const [description, setDescription]  = useState("");
+  const [price, setPrice]               = useState("");
+  const [category, setCategory]         = useState("");
+  const [quantity, setQuantity]         = useState("");
+  const [brand, setBrand]               = useState("");
+  const [stock, setStock]               = useState("");
+  const [uploading, setUploading]       = useState(false);
 
-  // Define the update product mutation
-  const [updateProduct] = useUpdateProductMutation();
+  const [uploadProductImage]            = useUploadProductImageMutation();
+  const [updateProduct, { isLoading: updating }] = useUpdateProductMutation();
+  const [deleteProduct]                 = useDeleteProductMutation();
 
-  // Define the delete product mutation
-  const [deleteProduct] = useDeleteProductMutation();
-
+  // Populate form when product loads
   useEffect(() => {
-    if (productData && productData._id) {
+    if (productData?._id) {
       setName(productData.name);
       setDescription(productData.description);
       setPrice(productData.price);
-      setCategory(productData.category?._id);
+      setCategory(productData.category?._id || productData.category);
       setQuantity(productData.quantity);
       setBrand(productData.brand);
-      setImage(productData.image);
+      setStock(productData.countInStock);
+      setImagePath(productData.image);
+      setImagePreview(productData.image);
     }
   }, [productData]);
 
+  // Upload new image
   const uploadFileHandler = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setImagePreview(URL.createObjectURL(file));
     const formData = new FormData();
-    formData.append("image", e.target.files[0]);
+    formData.append("image", file);
+    setUploading(true);
     try {
       const res = await uploadProductImage(formData).unwrap();
-      toast.success("Item added successfully", {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 2000,
-      });
-      setImage(res.image);
+      setImagePath(res.image);
+      toast.success("Image uploaded!");
     } catch (err) {
-      toast.success("Item added successfully", {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 2000,
-      });
+      toast.error(err?.data?.message || "Image upload failed");
     }
+    setUploading(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       const formData = new FormData();
-      formData.append("image", image);
-      formData.append("name", name);
-      formData.append("description", description);
-      formData.append("price", price);
-      formData.append("category", category);
-      formData.append("quantity", quantity);
-      formData.append("brand", brand);
+      formData.append("name",         name);
+      formData.append("description",  description);
+      formData.append("price",        price);
+      formData.append("category",     category);
+      formData.append("quantity",     quantity);
+      formData.append("brand",        brand);
       formData.append("countInStock", stock);
+      formData.append("image",        imagePath);
 
-      // Update product using the RTK Query mutation
-      const data = await updateProduct({ productId: params._id, formData });
-
-      if (data?.error) {
-        toast.error(data.error, {
-          position: toast.POSITION.TOP_RIGHT,
-          autoClose: 2000,
-        });
-      } else {
-        toast.success(`Product successfully updated`, {
-          position: toast.POSITION.TOP_RIGHT,
-          autoClose: 2000,
-        });
-        navigate("/admin/allproductslist");
-      }
+      const result = await updateProduct({ productId: _id, formData }).unwrap();
+      toast.success(`"${result.name}" updated!`);
+      navigate("/admin/allproductslist");
     } catch (err) {
-      console.log(err);
-      toast.error("Product update failed. Try again.", {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 2000,
-      });
+      toast.error(err?.data?.message || "Update failed");
     }
   };
 
   const handleDelete = async () => {
+    if (!window.confirm("Delete this product permanently?")) return;
     try {
-      let answer = window.confirm(
-        "Are you sure you want to delete this product?"
-      );
-      if (!answer) return;
-
-      const { data } = await deleteProduct(params._id);
-      toast.success(`"${data.name}" is deleted`, {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 2000,
-      });
+      const result = await deleteProduct(_id).unwrap();
+      toast.success(`"${result.name}" deleted`);
       navigate("/admin/allproductslist");
     } catch (err) {
-      console.log(err);
-      toast.error("Delete failed. Try again.", {
-        position: toast.POSITION.TOP_RIGHT,
-        autoClose: 2000,
-      });
+      toast.error(err?.data?.message || "Delete failed");
     }
   };
 
+  if (!productData) {
+    return (
+      <div className="page-container flex justify-center py-20">
+        <Loader size="lg" />
+      </div>
+    );
+  }
+
   return (
-    <>
-      <div className="container  xl:mx-[9rem] sm:mx-[0]">
-        <div className="flex flex-col md:flex-row">
-          <AdminMenu />
-          <div className="md:w-3/4 p-3">
-            <div className="h-12">Update / Delete Product</div>
+    <div className="page-container fade-in">
+      <AdminMenu />
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-xl sm:text-2xl font-bold text-white mb-6">Edit Product</h1>
 
-            {image && (
-              <div className="text-center">
-                <img
-                  src={image}
-                  alt="product"
-                  className="block mx-auto w-full h-[40%]"
-                />
-              </div>
+        {/* Image */}
+        <div className="card p-6 mb-5">
+          {imagePreview && (
+            <div className="mb-4 rounded-xl overflow-hidden">
+              <img src={imagePreview} alt="product" className="w-full max-h-56 object-cover" />
+            </div>
+          )}
+          <label className="flex flex-col items-center justify-center gap-3 border-2 border-dashed border-[#2a2a3a] hover:border-pink-500/50 rounded-xl py-6 cursor-pointer transition-colors">
+            {uploading ? (
+              <Loader size="sm" />
+            ) : (
+              <>
+                <FiUploadCloud size={28} className="text-gray-500" />
+                <span className="text-sm text-gray-400">Click to change image</span>
+              </>
             )}
+            <input
+              type="file"
+              name="image"
+              accept="image/*"
+              onChange={uploadFileHandler}
+              className="hidden"
+              disabled={uploading}
+            />
+          </label>
+        </div>
 
-            <div className="mb-3">
-              <label className="text-white  py-2 px-4 block w-full text-center rounded-lg cursor-pointer font-bold py-11">
-                {image ? image.name : "Upload image"}
-                <input
-                  type="file"
-                  name="image"
-                  accept="image/*"
-                  onChange={uploadFileHandler}
-                  className="text-white"
-                />
-              </label>
+        {/* Form */}
+        <div className="card p-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <FormField label="Product Name"   type="text"   value={name}     onChange={setName}     />
+              <FormField label="Price ($)"      type="number" value={price}    onChange={setPrice}    />
+              <FormField label="Quantity"       type="number" value={quantity} onChange={setQuantity} />
+              <FormField label="Brand"          type="text"   value={brand}    onChange={setBrand}    />
+              <FormField label="Count In Stock" type="number" value={stock}    onChange={setStock}    />
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-1.5">Category</label>
+                <select
+                  className="w-full px-3 py-2.5 rounded-lg text-sm"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="">Select category</option>
+                  {categories.map((c) => (
+                    <option key={c._id} value={c._id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <div className="p-3">
-              <div className="flex flex-wrap">
-                <div className="one">
-                  <label htmlFor="name">Name</label> <br />
-                  <input
-                    type="text"
-                    className="p-4 mb-3 w-[30rem] border rounded-lg bg-[#101011] text-white mr-[5rem]"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-
-                <div className="two">
-                  <label htmlFor="name block">Price</label> <br />
-                  <input
-                    type="number"
-                    className="p-4 mb-3 w-[30rem] border rounded-lg bg-[#101011] text-white "
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap">
-                <div>
-                  <label htmlFor="name block">Quantity</label> <br />
-                  <input
-                    type="number"
-                    min="1"
-                    className="p-4 mb-3 w-[30rem] border rounded-lg bg-[#101011] text-white mr-[5rem]"
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="name block">Brand</label> <br />
-                  <input
-                    type="text"
-                    className="p-4 mb-3 w-[30rem] border rounded-lg bg-[#101011] text-white "
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <label htmlFor="" className="my-5">
-                Description
-              </label>
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-1.5">Description</label>
               <textarea
-                type="text"
-                className="p-2 mb-3 bg-[#101011]  border rounded-lg w-[95%] text-white"
+                className="w-full px-3 py-2.5 rounded-lg text-sm resize-none"
+                rows="4"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
-
-              <div className="flex justify-between">
-                <div>
-                  <label htmlFor="name block">Count In Stock</label> <br />
-                  <input
-                    type="text"
-                    className="p-4 mb-3 w-[30rem] border rounded-lg bg-[#101011] text-white "
-                    value={stock}
-                    onChange={(e) => setStock(e.target.value)}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="">Category</label> <br />
-                  <select
-                    placeholder="Choose Category"
-                    className="p-4 mb-3 w-[30rem] border rounded-lg bg-[#101011] text-white mr-[5rem]"
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    {categories?.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="">
-                <button
-                  onClick={handleSubmit}
-                  className="py-4 px-10 mt-5 rounded-lg text-lg font-bold  bg-green-600 mr-6"
-                >
-                  Update
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="py-4 px-10 mt-5 rounded-lg text-lg font-bold  bg-pink-600"
-                >
-                  Delete
-                </button>
-              </div>
             </div>
-          </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={updating || uploading}
+                className="btn-primary flex-1 py-3 text-sm"
+              >
+                {updating ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader size="sm" /> Saving...
+                  </span>
+                ) : "Save Changes"}
+              </button>
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="flex-1 flex items-center justify-center gap-2 py-3 text-sm rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all"
+              >
+                <FiTrash2 size={14} /> Delete Product
+              </button>
+            </div>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 };
+
+const FormField = ({ label, type, value, onChange }) => (
+  <div>
+    <label className="block text-sm font-medium text-gray-400 mb-1.5">{label}</label>
+    <input
+      type={type}
+      className="w-full px-3 py-2.5 rounded-lg text-sm"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  </div>
+);
 
 export default AdminProductUpdate;

@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { PayPalButtons, usePayPalScriptReducer } from "@paypal/react-paypal-js";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
-import Messsage from "../../components/Message";
+import Message from "../../components/Message";
 import Loader from "../../components/Loader";
 import {
   useDeliverOrderMutation,
@@ -11,220 +11,168 @@ import {
   useGetPaypalClientIdQuery,
   usePayOrderMutation,
 } from "../../redux/api/orderApiSlice";
+import SEO from "../../components/SEO";
 
 const Order = () => {
   const { id: orderId } = useParams();
-
-  const {
-    data: order,
-    refetch,
-    isLoading,
-    error,
-  } = useGetOrderDetailsQuery(orderId);
-
+  const { data: order, refetch, isLoading, error } = useGetOrderDetailsQuery(orderId);
   const [payOrder, { isLoading: loadingPay }] = usePayOrderMutation();
-  const [deliverOrder, { isLoading: loadingDeliver }] =
-    useDeliverOrderMutation();
+  const [deliverOrder, { isLoading: loadingDeliver }] = useDeliverOrderMutation();
   const { userInfo } = useSelector((state) => state.auth);
-
   const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
-
-  const {
-    data: paypal,
-    isLoading: loadingPaPal,
-    error: errorPayPal,
-  } = useGetPaypalClientIdQuery();
+  const { data: paypal, isLoading: loadingPayPal, error: errorPayPal } = useGetPaypalClientIdQuery();
 
   useEffect(() => {
-    if (!errorPayPal && !loadingPaPal && paypal.clientId) {
-      const loadingPaPalScript = async () => {
-        paypalDispatch({
-          type: "resetOptions",
-          value: {
-            "client-id": paypal.clientId,
-            currency: "USD",
-          },
-        });
+    if (!errorPayPal && !loadingPayPal && paypal?.clientId) {
+      const loadScript = async () => {
+        paypalDispatch({ type: "resetOptions", value: { "client-id": paypal.clientId, currency: "USD" } });
         paypalDispatch({ type: "setLoadingStatus", value: "pending" });
       };
-
-      if (order && !order.isPaid) {
-        if (!window.paypal) {
-          loadingPaPalScript();
-        }
-      }
+      if (order && !order.isPaid && !window.paypal) loadScript();
     }
-  }, [errorPayPal, loadingPaPal, order, paypal, paypalDispatch]);
+  }, [errorPayPal, loadingPayPal, order, paypal, paypalDispatch]);
 
   function onApprove(data, actions) {
-    return actions.order.capture().then(async function (details) {
+    return actions.order.capture().then(async (details) => {
       try {
         await payOrder({ orderId, details });
         refetch();
-        toast.success("Order is paid");
-      } catch (error) {
-        toast.error(error?.data?.message || error.message);
+        toast.success("Payment successful!");
+      } catch (err) {
+        toast.error(err?.data?.message || err.message);
       }
     });
   }
 
   function createOrder(data, actions) {
-    return actions.order
-      .create({
-        purchase_units: [{ amount: { value: order.totalPrice } }],
-      })
-      .then((orderID) => {
-        return orderID;
-      });
+    return actions.order.create({ purchase_units: [{ amount: { value: order.totalPrice } }] }).then((id) => id);
   }
 
-  function onError(err) {
-    toast.error(err.message);
-  }
+  function onError(err) { toast.error(err.message); }
 
-  const deliverHandler = async () => {
-    await deliverOrder(orderId);
-    refetch();
-  };
+  const deliverHandler = async () => { await deliverOrder(orderId); refetch(); };
 
-  return isLoading ? (
-    <Loader />
-  ) : error ? (
-    <Messsage variant="danger">{error.data.message}</Messsage>
-  ) : (
-    <div className="container flex flex-col ml-[10rem] md:flex-row">
-      <div className="md:w-2/3 pr-4">
-        <div className="border gray-300 mt-5 pb-4 mb-5">
-          {order.orderItems.length === 0 ? (
-            <Messsage>Order is empty</Messsage>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-[80%]">
-                <thead className="border-b-2">
-                  <tr>
-                    <th className="p-2">Image</th>
-                    <th className="p-2">Product</th>
-                    <th className="p-2 text-center">Quantity</th>
-                    <th className="p-2">Unit Price</th>
-                    <th className="p-2">Total</th>
-                  </tr>
-                </thead>
+  if (isLoading) return <div className="page-container flex justify-center py-20"><Loader size="lg" /></div>;
+  if (error) return <div className="page-container"><Message variant="danger">{error?.data?.message || error.message}</Message></div>;
 
-                <tbody>
-                  {order.orderItems.map((item, index) => (
-                    <tr key={index}>
-                      <td className="p-2">
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="w-16 h-16 object-cover"
-                        />
-                      </td>
+  return (
+    <div className="page-container fade-in">
+      <SEO
+        title={`Order #${order._id.slice(-8)}`}
+        description={`Track your ShopX order. Status: ${order.isPaid ? "Paid" : "Payment pending"} | ${order.isDelivered ? "Delivered" : "Not yet delivered"}. Total: $${order.totalPrice}`}
+        keywords="order details, order tracking, ShopX"
+        url={`https://shopx.com/order/${order._id}`}
+        noindex={true}
+      />
+      <h1 className="text-xl sm:text-2xl font-bold text-white mb-2">Order Details</h1>
+      <p className="text-xs font-mono text-gray-500 mb-6">#{order._id}</p>
 
-                      <td className="p-2">
-                        <Link to={`/product/${item.product}`}>{item.name}</Link>
-                      </td>
-
-                      <td className="p-2 text-center">{item.qty}</td>
-                      <td className="p-2 text-center">{item.price}</td>
-                      <td className="p-2 text-center">
-                        $ {(item.qty * item.price).toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <div className="flex flex-col lg:flex-row gap-5">
+        {/* Left — items + info */}
+        <div className="flex-1 space-y-4">
+          {/* Items */}
+          <div className="card overflow-hidden">
+            <div className="p-4 border-b border-[#2a2a3a]">
+              <h2 className="font-semibold text-white text-sm">Items Ordered</h2>
             </div>
-          )}
-        </div>
-      </div>
-
-      <div className="md:w-1/3">
-        <div className="mt-5 border-gray-300 pb-4 mb-4">
-          <h2 className="text-xl font-bold mb-2">Shipping</h2>
-          <p className="mb-4 mt-4">
-            <strong className="text-pink-500">Order:</strong> {order._id}
-          </p>
-
-          <p className="mb-4">
-            <strong className="text-pink-500">Name:</strong>{" "}
-            {order.user.username}
-          </p>
-
-          <p className="mb-4">
-            <strong className="text-pink-500">Email:</strong> {order.user.email}
-          </p>
-
-          <p className="mb-4">
-            <strong className="text-pink-500">Address:</strong>{" "}
-            {order.shippingAddress.address}, {order.shippingAddress.city}{" "}
-            {order.shippingAddress.postalCode}, {order.shippingAddress.country}
-          </p>
-
-          <p className="mb-4">
-            <strong className="text-pink-500">Method:</strong>{" "}
-            {order.paymentMethod}
-          </p>
-
-          {order.isPaid ? (
-            <Messsage variant="success">Paid on {order.paidAt}</Messsage>
-          ) : (
-            <Messsage variant="danger">Not paid</Messsage>
-          )}
-        </div>
-
-        <h2 className="text-xl font-bold mb-2 mt-[3rem]">Order Summary</h2>
-        <div className="flex justify-between mb-2">
-          <span>Items</span>
-          <span>$ {order.itemsPrice}</span>
-        </div>
-        <div className="flex justify-between mb-2">
-          <span>Shipping</span>
-          <span>$ {order.shippingPrice}</span>
-        </div>
-        <div className="flex justify-between mb-2">
-          <span>Tax</span>
-          <span>$ {order.taxPrice}</span>
-        </div>
-        <div className="flex justify-between mb-2">
-          <span>Total</span>
-          <span>$ {order.totalPrice}</span>
-        </div>
-
-        {!order.isPaid && (
-          <div>
-            {loadingPay && <Loader />}{" "}
-            {isPending ? (
-              <Loader />
+            {order.orderItems.length === 0 ? (
+              <div className="p-4"><Message>Order is empty</Message></div>
             ) : (
-              <div>
-                <div>
-                  <PayPalButtons
-                    createOrder={createOrder}
-                    onApprove={onApprove}
-                    onError={onError}
-                  ></PayPalButtons>
-                </div>
+              <div className="divide-y divide-[#2a2a3a]/50">
+                {order.orderItems.map((item, i) => (
+                  <div key={i} className="flex items-center gap-3 p-4">
+                    <img src={item.image} alt={item.name} className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-lg flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <Link to={`/product/${item.product}`} className="text-sm font-medium text-white hover:text-pink-400 transition-colors line-clamp-2 block">
+                        {item.name}
+                      </Link>
+                      <p className="text-xs text-gray-500 mt-0.5">Qty: {item.qty}</p>
+                    </div>
+                    <div className="text-right flex-shrink-0">
+                      <p className="text-xs text-gray-500">${item.price} × {item.qty}</p>
+                      <p className="font-semibold text-white text-sm">${(item.qty * item.price).toFixed(2)}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>
-        )}
 
-        {loadingDeliver && <Loader />}
-        {userInfo && userInfo.isAdmin && order.isPaid && !order.isDelivered && (
-          <div>
-            <button
-              type="button"
-              className="bg-pink-500 text-white w-full py-2"
-              onClick={deliverHandler}
-            >
-              Mark As Delivered
-            </button>
+          {/* Shipping + Payment info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="card p-4 space-y-2">
+              <h3 className="font-semibold text-white text-sm mb-3">Shipping Info</h3>
+              <InfoRow label="Customer" value={order.user.username} />
+              <InfoRow label="Email" value={order.user.email} />
+              <InfoRow label="Address" value={`${order.shippingAddress.address}, ${order.shippingAddress.city} ${order.shippingAddress.postalCode}, ${order.shippingAddress.country}`} />
+              <div className="pt-2">
+                {order.isDelivered
+                  ? <Message variant="success">Delivered</Message>
+                  : <Message variant="warning">Not yet delivered</Message>}
+              </div>
+            </div>
+            <div className="card p-4 space-y-2">
+              <h3 className="font-semibold text-white text-sm mb-3">Payment Info</h3>
+              <InfoRow label="Method" value={order.paymentMethod} />
+              <div className="pt-2">
+                {order.isPaid
+                  ? <Message variant="success">Paid on {new Date(order.paidAt).toLocaleDateString()}</Message>
+                  : <Message variant="danger">Not paid</Message>}
+              </div>
+            </div>
           </div>
-        )}
+        </div>
+
+        {/* Right — summary + actions */}
+        <div className="lg:w-64 flex-shrink-0">
+          <div className="card p-5 lg:sticky lg:top-6 space-y-3">
+            <h2 className="font-bold text-white text-sm">Order Summary</h2>
+            <SummaryRow label="Items" value={`$${order.itemsPrice}`} />
+            <SummaryRow label="Shipping" value={`$${order.shippingPrice}`} />
+            <SummaryRow label="Tax" value={`$${order.taxPrice}`} />
+            <div className="h-px bg-[#2a2a3a]" />
+            <div className="flex justify-between">
+              <span className="font-bold text-white text-sm">Total</span>
+              <span className="font-bold text-pink-400">${order.totalPrice}</span>
+            </div>
+
+            {!order.isPaid && (
+              <div className="pt-2">
+                {loadingPay && <Loader />}
+                {isPending ? <Loader /> : (
+                  <PayPalButtons createOrder={createOrder} onApprove={onApprove} onError={onError} />
+                )}
+              </div>
+            )}
+
+            {loadingDeliver && <Loader />}
+            {userInfo?.isAdmin && order.isPaid && !order.isDelivered && (
+              <button
+                onClick={deliverHandler}
+                className="btn-primary w-full py-2.5 text-sm"
+              >
+                Mark as Delivered
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
 };
+
+const InfoRow = ({ label, value }) => (
+  <div className="flex flex-col xs:flex-row xs:gap-2">
+    <span className="text-xs text-gray-500 flex-shrink-0">{label}:</span>
+    <span className="text-xs text-gray-300 break-all">{value}</span>
+  </div>
+);
+
+const SummaryRow = ({ label, value }) => (
+  <div className="flex justify-between text-sm">
+    <span className="text-gray-500">{label}</span>
+    <span className="text-white font-medium">{value}</span>
+  </div>
+);
 
 export default Order;

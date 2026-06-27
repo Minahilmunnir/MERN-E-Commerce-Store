@@ -11,12 +11,15 @@ import {
 import { authenticate, authorizeAdmin } from "../middlewares/authMiddleware.js";
 
 router.route("/").post(authenticate, authorizeAdmin, createCategory);
-router.route("/:categoryId").put(authenticate, authorizeAdmin, updateCategory);
+
+// Static routes MUST come before dynamic /:id routes
+router.route("/categories").get(listCategory);
+
 router
   .route("/:categoryId")
+  .put(authenticate, authorizeAdmin, updateCategory)
   .delete(authenticate, authorizeAdmin, removeCategory);
 
-router.route("/categories").get(listCategory);
 router.route("/:id").get(readCategory);
 
 export default router;

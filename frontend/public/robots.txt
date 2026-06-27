@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /shop
+Allow: /product/
+Allow: /login
+Allow: /register
+
+# Block private user pages
+Disallow: /profile
+Disallow: /user-orders
+Disallow: /shipping
+Disallow: /placeorder
+Disallow: /order/
+Disallow: /cart
+
+# Block admin pages
+Disallow: /admin/
+
+# Block API endpoints
+Disallow: /api/
+
+Sitemap: https://shopx.com/sitemap.xml

@@ -7,21 +7,17 @@ import ProgressSteps from "../../components/ProgressSteps";
 import Loader from "../../components/Loader";
 import { useCreateOrderMutation } from "../../redux/api/orderApiSlice";
 import { clearCartItems } from "../../redux/features/cart/cartSlice";
+import SEO from "../../components/SEO";
 
 const PlaceOrder = () => {
   const navigate = useNavigate();
-
   const cart = useSelector((state) => state.cart);
-
   const [createOrder, { isLoading, error }] = useCreateOrderMutation();
+  const dispatch = useDispatch();
 
   useEffect(() => {
-    if (!cart.shippingAddress.address) {
-      navigate("/shipping");
-    }
-  }, [cart.paymentMethod, cart.shippingAddress.address, navigate]);
-
-  const dispatch = useDispatch();
+    if (!cart.shippingAddress.address) navigate("/shipping");
+  }, [cart.shippingAddress.address, navigate]);
 
   const placeOrderHandler = async () => {
     try {
@@ -37,109 +33,110 @@ const PlaceOrder = () => {
       dispatch(clearCartItems());
       navigate(`/order/${res._id}`);
     } catch (error) {
-      toast.error(error);
+      toast.error(error?.data?.message || "Failed to place order");
     }
   };
 
   return (
-    <>
+    <div className="page-container fade-in">
+      <SEO
+        title="Review Your Order"
+        description="Review your order items, shipping address and payment method before placing your ShopX order."
+        keywords="place order, review order, checkout, ShopX"
+        url="https://shopx.com/placeorder"
+        noindex={true}
+      />
       <ProgressSteps step1 step2 step3 />
 
-      <div className="container mx-auto mt-8">
+      <div className="max-w-4xl mx-auto mt-4">
+        <h1 className="text-xl sm:text-2xl font-bold text-white mb-5">Review Order</h1>
+
         {cart.cartItems.length === 0 ? (
           <Message>Your cart is empty</Message>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr>
-                  <td className="px-1 py-2 text-left align-top">Image</td>
-                  <td className="px-1 py-2 text-left">Product</td>
-                  <td className="px-1 py-2 text-left">Quantity</td>
-                  <td className="px-1 py-2 text-left">Price</td>
-                  <td className="px-1 py-2 text-left">Total</td>
-                </tr>
-              </thead>
+          <div className="flex flex-col lg:flex-row gap-5">
+            {/* Items */}
+            <div className="flex-1 space-y-4">
+              <div className="card overflow-hidden">
+                <div className="p-4 border-b border-[#2a2a3a]">
+                  <h2 className="font-semibold text-white text-sm">Order Items</h2>
+                </div>
+                <div className="divide-y divide-[#2a2a3a]/50">
+                  {cart.cartItems.map((item, index) => (
+                    <div key={index} className="flex items-center gap-3 p-4">
+                      <img src={item.image} alt={item.name} className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-lg flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <Link to={`/product/${item._id}`} className="text-sm font-medium text-white hover:text-pink-400 transition-colors line-clamp-2 block">
+                          {item.name}
+                        </Link>
+                        <p className="text-xs text-gray-500 mt-0.5">Qty: {item.qty}</p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-xs text-gray-500">${item.price} × {item.qty}</p>
+                        <p className="font-semibold text-white text-sm">${(item.qty * item.price).toFixed(2)}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-              <tbody>
-                {cart.cartItems.map((item, index) => (
-                  <tr key={index}>
-                    <td className="p-2">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-16 h-16 object-cover"
-                      />
-                    </td>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="card p-4">
+                  <h3 className="font-semibold text-white mb-2 text-sm">Shipping</h3>
+                  <p className="text-sm text-gray-400">
+                    {cart.shippingAddress.address}, {cart.shippingAddress.city} {cart.shippingAddress.postalCode}, {cart.shippingAddress.country}
+                  </p>
+                </div>
+                <div className="card p-4">
+                  <h3 className="font-semibold text-white mb-2 text-sm">Payment</h3>
+                  <p className="text-sm text-gray-400">{cart.paymentMethod}</p>
+                </div>
+              </div>
+            </div>
 
-                    <td className="p-2">
-                      <Link to={`/product/${item.product}`}>{item.name}</Link>
-                    </td>
-                    <td className="p-2">{item.qty}</td>
-                    <td className="p-2">{item.price.toFixed(2)}</td>
-                    <td className="p-2">
-                      $ {(item.qty * item.price).toFixed(2)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* Summary */}
+            <div className="lg:w-64 flex-shrink-0">
+              <div className="card p-5 lg:sticky lg:top-6">
+                <h2 className="font-bold text-white mb-4 text-sm">Order Summary</h2>
+                <div className="space-y-2.5 mb-4">
+                  <SummaryRow label="Items" value={`$${cart.itemsPrice}`} />
+                  <SummaryRow label="Shipping" value={cart.shippingPrice === "0.00" ? "Free" : `$${cart.shippingPrice}`} free={cart.shippingPrice === "0.00"} />
+                  <SummaryRow label="Tax" value={`$${cart.taxPrice}`} />
+                  <div className="h-px bg-[#2a2a3a]" />
+                  <div className="flex justify-between">
+                    <span className="font-bold text-white text-sm">Total</span>
+                    <span className="font-bold text-pink-400">${cart.totalPrice}</span>
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="mb-3">
+                    <Message variant="danger">{error?.data?.message || "Something went wrong"}</Message>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="btn-primary w-full py-3 text-sm"
+                  disabled={cart.cartItems.length === 0 || isLoading}
+                  onClick={placeOrderHandler}
+                >
+                  {isLoading ? <span className="flex items-center justify-center gap-2"><Loader size="sm" /> Placing...</span> : "Place Order"}
+                </button>
+              </div>
+            </div>
           </div>
         )}
-
-        <div className="mt-8">
-          <h2 className="text-2xl font-semibold mb-5">Order Summary</h2>
-          <div className="flex justify-between flex-wrap p-8 bg-[#181818]">
-            <ul className="text-lg">
-              <li>
-                <span className="font-semibold mb-4">Items:</span> $
-                {cart.itemsPrice}
-              </li>
-              <li>
-                <span className="font-semibold mb-4">Shipping:</span> $
-                {cart.shippingPrice}
-              </li>
-              <li>
-                <span className="font-semibold mb-4">Tax:</span> $
-                {cart.taxPrice}
-              </li>
-              <li>
-                <span className="font-semibold mb-4">Total:</span> $
-                {cart.totalPrice}
-              </li>
-            </ul>
-
-            {error && <Message variant="danger">{error.data.message}</Message>}
-
-            <div>
-              <h2 className="text-2xl font-semibold mb-4">Shipping</h2>
-              <p>
-                <strong>Address:</strong> {cart.shippingAddress.address},{" "}
-                {cart.shippingAddress.city} {cart.shippingAddress.postalCode},{" "}
-                {cart.shippingAddress.country}
-              </p>
-            </div>
-
-            <div>
-              <h2 className="text-2xl font-semibold mb-4">Payment Method</h2>
-              <strong>Method:</strong> {cart.paymentMethod}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="bg-pink-500 text-white py-2 px-4 rounded-full text-lg w-full mt-4"
-            disabled={cart.cartItems === 0}
-            onClick={placeOrderHandler}
-          >
-            Place Order
-          </button>
-
-          {isLoading && <Loader />}
-        </div>
       </div>
-    </>
+    </div>
   );
 };
+
+const SummaryRow = ({ label, value, free }) => (
+  <div className="flex justify-between text-sm">
+    <span className="text-gray-500">{label}</span>
+    <span className={free ? "text-emerald-400 font-medium" : "text-white font-medium"}>{value}</span>
+  </div>
+);
 
 export default PlaceOrder;
